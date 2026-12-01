@@ -1,0 +1,24 @@
+name: Recoger visitas
+on:
+  schedule:
+    - cron: "11 * * * *"
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: recoger
+  cancel-in-progress: false
+jobs:
+  recoger:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 scripts/recoger.py
+      - run: |
+          if git diff --quiet; then exit 0; fi
+          git config user.name "visitas-bot"
+          git config user.email "visitas-bot@users.noreply.github.com"
+          git add datos/visitas.json
+          git commit -m "Visitas $(date -u +%F' '%H:%M)"
+          git pull --rebase -q && git push -q

@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1F2A44">
+<title>VISITAS-LORENZITO</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+:root{--azul:#1F2A44;--oro:#F4C542;--verde:#3E9B76;--fondo:#EEF1F5;--papel:#fff;--tinta:#1B2233;--suave:#5E6A80;--linea:#D5DBE4}
+@media (prefers-color-scheme:dark){:root{--fondo:#111827;--papel:#1B2436;--tinta:#E6EAF1;--suave:#9AA6BA;--linea:#2E3A52;--verde:#5CC59A}}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--fondo);color:var(--tinta);font:15px/1.4 system-ui,"Segoe UI",Roboto,Arial,sans-serif;padding-bottom:env(safe-area-inset-bottom)}
+header{background:var(--azul);color:#fff;padding:calc(14px + env(safe-area-inset-top)) 16px 14px}
+h1{margin:0;font-size:1.5rem;letter-spacing:.04em}
+h1 span{color:var(--oro)}
+.estado{font-size:.8rem;opacity:.8;margin-top:4px}
+main{padding:12px;max-width:760px;margin:0 auto}
+.periodos{display:flex;gap:6px;margin-bottom:10px}
+.periodos button{flex:1;border:1px solid var(--linea);background:var(--papel);color:var(--tinta);border-radius:10px;padding:9px 0;font-weight:700;font-size:.85rem;cursor:pointer}
+.periodos button.on{background:var(--oro);border-color:var(--oro);color:#1B2233}
+.cifras{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:12px}
+.cifra{background:var(--papel);border-radius:12px;padding:10px 6px;text-align:center}
+.cifra b{display:block;font-size:1.5rem}
+.cifra small{color:var(--suave);font-size:.72rem;text-transform:uppercase;letter-spacing:.03em}
+h2{font-size:.85rem;text-transform:uppercase;letter-spacing:.05em;color:var(--suave);margin:16px 4px 6px}
+table{width:100%;border-collapse:collapse;background:var(--papel);border-radius:12px;overflow:hidden}
+th,td{padding:8px 6px;text-align:right;border-bottom:1px solid var(--linea);font-size:.85rem}
+th{font-size:.7rem;color:var(--suave);text-transform:uppercase;font-weight:700}
+th:first-child,td:first-child{text-align:left;font-weight:700}
+tr:last-child td{border-bottom:0}
+.lista{background:var(--papel);border-radius:12px}
+.fila{padding:8px 10px;border-bottom:1px solid var(--linea);font-size:.85rem;display:flex;gap:8px;align-items:baseline}
+.fila:last-child{border-bottom:0}
+.fila .h{color:var(--suave);font-variant-numeric:tabular-nums;white-space:nowrap}
+.fila .a{font-weight:700}
+.fila .x{color:var(--suave);font-size:.78rem}
+.tag{display:inline-block;font-size:.68rem;font-weight:700;border-radius:6px;padding:1px 5px;background:var(--verde);color:#fff;margin-left:4px}
+.vacio{padding:18px;text-align:center;color:var(--suave)}
+.botones{display:flex;gap:8px;margin-top:16px;flex-wrap:wrap}
+.botones button{flex:1;min-width:150px;border:0;border-radius:10px;padding:11px;font-weight:700;cursor:pointer;background:var(--azul);color:#fff}
+.botones button.mio{background:var(--verde)}
+.rueda{display:inline-block;width:12px;height:12px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:g .8s linear infinite;vertical-align:-1px;margin-right:6px}
+@keyframes g{to{transform:rotate(360deg)}}
+footer{text-align:center;color:var(--suave);font-size:.75rem;padding:18px 0 24px}
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(120px);background:var(--azul);color:#fff;padding:10px 16px;border-radius:10px;font-weight:700;transition:transform .3s;z-index:9}
+#toast.show{transform:translateX(-50%) translateY(0)}
+</style>
+</head>
+<body>
+<header>
+  <h1>VISITAS<span>-LORENZITO</span></h1>
+  <div class="estado" id="estado">Cargando…</div>
+</header>
+<main>
+  <div class="periodos" id="periodos">
+    <button data-p="1">HOY</button><button data-p="7" class="on">7 DÍAS</button><button data-p="30">30 DÍAS</button><button data-p="0">TODO</button>
+  </div>
+  <div class="cifras">
+    <div class="cifra"><b id="cPer">–</b><small>Personas</small></div>
+    <div class="cifra"><b id="cVis">–</b><small>Visitas</small></div>
+    <div class="cifra"><b id="cIns">–</b><small>Instaladas</small></div>
+    <div class="cifra"><b id="cTie">–</b><small>Tiempo</small></div>
+  </div>
+  <h2>Por aplicación</h2>
+  <table><thead><tr><th>App</th><th>Personas</th><th>Visitas</th><th>Instal.</th><th>Tiempo medio</th></tr></thead><tbody id="tApps"></tbody></table>
+  <h2>Últimas visitas</h2>
+  <div class="lista" id="ultimas"></div>
+  <div class="botones">
+    <button id="btnAct">ACTUALIZAR</button>
+    <button id="btnMio" class="mio"></button>
+  </div>
+  <footer>Cuenta visitas sin guardar IPs ni cookies · <span id="ver"></span><br>by Lorenzo · © Lorenzo Moreno Villalba</footer>
+</main>
+<div id="toast"></div>
+<script>
+const APP_VERSION = "2026.12.01-1";
+const TEMA = "visitas-lorenzito-9b95865c";
+const $ = id => document.getElementById(id);
+let V = [], periodo = 7;
+function toast(t, ms=3000){ const e=$("toast"); e.textContent=t; e.classList.add("show"); clearTimeout(toast.t); toast.t=setTimeout(()=>e.classList.remove("show"), ms); }
+const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+function dur(s){ s=Math.round(s); if(!s) return "–"; if(s<60) return s+" s"; if(s<3600) return Math.round(s/60)+" min"; const h=Math.floor(s/3600), m=Math.round((s%3600)/60); return h+" h"+(m?" "+m+" min":""); }
+function hora(t){ const d=new Date(t*1000), hoy=new Date(); const mismo=d.toDateString()===hoy.toDateString();
+  return (mismo ? "hoy " : d.toLocaleDateString("es-ES",{day:"2-digit",month:"2-digit"})+" ") + d.toLocaleTimeString("es-ES",{hour:"2-digit",minute:"2-digit"}); }
+
+async function cargar(){
+  const b=$("btnAct"); b.innerHTML='<span class="rueda"></span>ACTUALIZANDO'; b.disabled=true;
+  const mapa = new Map();
+  let fallos = 0;
+  try{
+    const r = await fetch("datos/visitas.json?t="+Date.now(), {cache:"no-store"});
+    (await r.json()).v.forEach(x => mapa.set(x[0], x));
+    localStorage.setItem("visitas_copia", JSON.stringify([...mapa.values()]));
+  }catch(e){ fallos++; try{ JSON.parse(localStorage.getItem("visitas_copia")||"[]").forEach(x=>mapa.set(x[0],x)); }catch(_){} }
+  try{   // lo más reciente, que aún no se ha guardado (se guarda cada hora)
+    const r = await fetch(`https://ntfy.sh/${TEMA}/json?poll=1&since=all`);
+    (await r.text()).split("\n").forEach(l => { try{ const m=JSON.parse(l); if(m.event!=="message" || mapa.has(m.id)) return; const c=JSON.parse(m.message);
+      if(c && c.a) mapa.set(m.id, [m.id, m.time, c.a, c.e, c.d, c.so, c.n, c.i?1:0, c.l||"", +c.s||0]); }catch(_){} });
+  }catch(e){ fallos++; }
+  V = [...mapa.values()].sort((a,b)=>b[1]-a[1]);
+  $("estado").textContent = fallos===2 ? "Sin conexión: datos guardados" : "Actualizado " + new Date().toLocaleTimeString("es-ES",{hour:"2-digit",minute:"2-digit"});
+  b.textContent="ACTUALIZAR"; b.disabled=false;
+  pintar();
+}
+
+function pintar(){
+  let desde = 0;
+  if (periodo===1){ const d=new Date(); d.setHours(0,0,0,0); desde=d/1000; }
+  else if (periodo) desde = Date.now()/1000 - periodo*86400;
+  const L = V.filter(x => x[1] >= desde);
+  const apps = {}, per = new Set(), insT = new Set(); let vis=0, tie=0;
+  L.forEach(x => {
+    const [,, a, e, d,,, i,, s] = x;
+    const o = apps[a] || (apps[a] = {per:new Set(), vis:0, ins:new Set(), tie:0, ses:0});
+    per.add(d); o.per.add(d);
+    if (e==="visita"){ vis++; o.vis++; if(i){ o.ins.add(d); insT.add(a+d); } }
+    if (e==="instalacion"){ o.ins.add(d); insT.add(a+d); }
+    if (e==="tiempo"){ tie+=s; o.tie+=s; o.ses++; }
+  });
+  $("cPer").textContent = per.size; $("cVis").textContent = vis; $("cIns").textContent = insT.size; $("cTie").textContent = dur(tie);
+  const filas = Object.entries(apps).sort((a,b)=>b[1].per.size-a[1].per.size || b[1].vis-a[1].vis);
+  $("tApps").innerHTML = filas.length ? filas.map(([a,o]) => `<tr><td>${esc(a)}</td><td>${o.per.size}</td><td>${o.vis}</td><td>${o.ins.size}</td><td>${o.ses?dur(o.tie/o.ses):"–"}</td></tr>`).join("")
+    : `<tr><td colspan="5" class="vacio">Todavía no hay visitas en este periodo</td></tr>`;
+  const ult = L.filter(x => x[3]!=="tiempo").slice(0, 60);
+  $("ultimas").innerHTML = ult.length ? ult.map(x => `<div class="fila"><span class="h">${hora(x[1])}</span><span><span class="a">${esc(x[2])}</span>${x[3]==="instalacion"?'<span class="tag">INSTALADA AHORA</span>':""}<br><span class="x">${esc(x[5])} · ${esc(x[6])} · ${x[7]?"app instalada":"navegador"}${x[8]?" · "+esc(x[8]):""} · persona ${esc(String(x[4]).slice(0,4))}</span></span></div>`).join("")
+    : `<div class="vacio">Nadie todavía</div>`;
+}
+
+function pintaMio(){ $("btnMio").textContent = localStorage.getItem("visitas_mio") ? "✔ ESTE APARATO ES MÍO (no se cuenta)" : "ESTE APARATO ES MÍO: NO CONTARLO"; }
+$("btnMio").onclick = () => {
+  if (localStorage.getItem("visitas_mio")){ if(!confirm("¿Volver a contar este aparato?")) return; localStorage.removeItem("visitas_mio"); toast("Este aparato vuelve a contar"); }
+  else { localStorage.setItem("visitas_mio","1"); toast("Hecho: tus apps no contarán este aparato"); }
+  pintaMio();
+};
+$("periodos").onclick = e => { const b=e.target.closest("button"); if(!b) return; periodo=+b.dataset.p; [...$("periodos").children].forEach(x=>x.classList.toggle("on", x===b)); pintar(); };
+$("btnAct").onclick = cargar;
+
+$("ver").textContent = "v" + APP_VERSION;
+try{ const prev=localStorage.getItem("visitas_ver"); if(prev && prev!==APP_VERSION) setTimeout(()=>toast("VISITAS-LORENZITO se ha actualizado",4500),600); localStorage.setItem("visitas_ver",APP_VERSION); }catch(e){}
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(()=>{});
+pintaMio(); cargar();
+document.addEventListener("visibilitychange", () => { if(!document.hidden) cargar(); });
+</script>
+</body>
+</html>
