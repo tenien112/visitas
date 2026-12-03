@@ -38,6 +38,7 @@ tr:last-child td{border-bottom:0}
 .fila .h{color:var(--suave);font-variant-numeric:tabular-nums;white-space:nowrap}
 .fila .a{font-weight:700}
 .fila .x{color:var(--suave);font-size:.78rem}
+.fila .ip{color:var(--tinta);font-weight:600}
 .tag{display:inline-block;font-size:.68rem;font-weight:700;border-radius:6px;padding:1px 5px;background:var(--verde);color:#fff;margin-left:4px}
 .vacio{padding:18px;text-align:center;color:var(--suave)}
 .botones{display:flex;gap:8px;margin-top:16px;flex-wrap:wrap}
@@ -73,11 +74,11 @@ footer{text-align:center;color:var(--suave);font-size:.75rem;padding:18px 0 24px
     <button id="btnAct">ACTUALIZAR</button>
     <button id="btnMio" class="mio"></button>
   </div>
-  <footer>Cuenta visitas sin guardar IPs ni cookies · <span id="ver"></span><br>by Lorenzo · © Lorenzo Moreno Villalba</footer>
+  <footer>Registra IP y ubicación aproximada · <span id="ver"></span><br>by Lorenzo · © Lorenzo Moreno Villalba</footer>
 </main>
 <div id="toast"></div>
 <script>
-const APP_VERSION = "2026.12.01-1";
+const APP_VERSION = "2026.12.03-1";
 const TEMA = "visitas-lorenzito-9b95865c";
 const $ = id => document.getElementById(id);
 let V = [], periodo = 7;
@@ -99,7 +100,7 @@ async function cargar(){
   try{   // lo más reciente, que aún no se ha guardado (se guarda cada hora)
     const r = await fetch(`https://ntfy.sh/${TEMA}/json?poll=1&since=all`);
     (await r.text()).split("\n").forEach(l => { try{ const m=JSON.parse(l); if(m.event!=="message" || mapa.has(m.id)) return; const c=JSON.parse(m.message);
-      if(c && c.a) mapa.set(m.id, [m.id, m.time, c.a, c.e, c.d, c.so, c.n, c.i?1:0, c.l||"", +c.s||0]); }catch(_){} });
+      if(c && c.a) mapa.set(m.id, [m.id, m.time, c.a, c.e, c.d, c.so, c.n, c.i?1:0, c.l||"", +c.s||0, c.ip||"", c.ci||"", c.op||""]); }catch(_){} });
   }catch(e){ fallos++; }
   V = [...mapa.values()].sort((a,b)=>b[1]-a[1]);
   $("estado").textContent = fallos===2 ? "Sin conexión: datos guardados" : "Actualizado " + new Date().toLocaleTimeString("es-ES",{hour:"2-digit",minute:"2-digit"});
@@ -126,7 +127,7 @@ function pintar(){
   $("tApps").innerHTML = filas.length ? filas.map(([a,o]) => `<tr><td>${esc(a)}</td><td>${o.per.size}</td><td>${o.vis}</td><td>${o.ins.size}</td><td>${o.ses?dur(o.tie/o.ses):"–"}</td></tr>`).join("")
     : `<tr><td colspan="5" class="vacio">Todavía no hay visitas en este periodo</td></tr>`;
   const ult = L.filter(x => x[3]!=="tiempo").slice(0, 60);
-  $("ultimas").innerHTML = ult.length ? ult.map(x => `<div class="fila"><span class="h">${hora(x[1])}</span><span><span class="a">${esc(x[2])}</span>${x[3]==="instalacion"?'<span class="tag">INSTALADA AHORA</span>':""}<br><span class="x">${esc(x[5])} · ${esc(x[6])} · ${x[7]?"app instalada":"navegador"}${x[8]?" · "+esc(x[8]):""} · persona ${esc(String(x[4]).slice(0,4))}</span></span></div>`).join("")
+  $("ultimas").innerHTML = ult.length ? ult.map(x => `<div class="fila"><span class="h">${hora(x[1])}</span><span><span class="a">${esc(x[2])}</span>${x[3]==="instalacion"?'<span class="tag">INSTALADA AHORA</span>':""}<br><span class="x">${esc(x[5])} · ${esc(x[6])} · ${x[7]?"app instalada":"navegador"}${x[8]?" · "+esc(x[8]):""} · persona ${esc(String(x[4]).slice(0,4))}${x[10]?`<br><span class="ip">IP ${esc(x[10])}${x[11]?" · "+esc(x[11]):""}${x[12]?" · "+esc(x[12]):""}</span>`:""}</span></span></div>`).join("")
     : `<div class="vacio">Nadie todavía</div>`;
 }
 

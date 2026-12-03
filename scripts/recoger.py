@@ -26,10 +26,11 @@ for l in lineas:
         continue
     if not isinstance(c, dict) or not c.get("a") or m["id"] in vistos:
         continue
-    # [id, hora unix, app, evento, aparato, sistema, navegador, instalada, idioma, segundos]
+    # [id, hora unix, app, evento, aparato, sistema, navegador, instalada, idioma, segundos, ip, ciudad, operador]
     datos["v"].append([m["id"], m["time"], str(c.get("a"))[:20], str(c.get("e"))[:12], str(c.get("d"))[:12],
                        str(c.get("so"))[:10], str(c.get("n"))[:10], 1 if c.get("i") else 0,
-                       str(c.get("l"))[:10], int(c.get("s") or 0)])
+                       str(c.get("l"))[:10], int(c.get("s") or 0),
+                       str(c.get("ip") or "")[:45], str(c.get("ci") or "")[:40], str(c.get("op") or "")[:40]])
     nuevos += 1
 
 F.write_text(json.dumps(datos, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
